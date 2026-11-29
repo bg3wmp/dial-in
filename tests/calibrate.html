@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Dial It In: gain calibration</title>
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; margin: 20px; background: #111; color: #eee; }
+  table { border-collapse: collapse; }
+  td, th { border: 1px solid #333; padding: 4px 8px; text-align: right; }
+  td:first-child, th:first-child, td:nth-child(2) { text-align: left; }
+  .clean { color: #7fd1ff; } .crunch { color: #ffc46b; } .high { color: #ff7a7a; }
+</style>
+</head>
+<body>
+<h1>Gain calibration on reference previews</h1>
+<p>Fetches 30-second iTunes previews of songs with well-known tones, analyzes each one, and prints the raw metrics so the gain weights in <code>js/engine/calibration.js</code> can be tuned. Expected class is from documented gear (rough).</p>
+<p id="status">Running…</p>
+<table id="out"><thead><tr>
+  <th>Song</th><th>Expected</th><th>score</th><th>label</th><th>flat</th><th>peak</th><th>sustain</th><th>fizz</th><th>centroid</th><th>tilt</th><th>width</th><th>key</th><th>tune¢</th>
+</tr></thead><tbody></tbody></table>
+<script type="module">
+import { searchSongs, fetchPreview } from '../js/sources/itunes.js';
+import { decodeAudio, analyzeSection } from '../js/audio/analyze.js';
+
+const REFS = [
+  ['Sultans of Swing Dire Straits', 'clean'],
+  ['Wonderwall Oasis', 'clean'],
+  ['Little Wing Jimi Hendrix Experience', 'clean'],
+  ['Get Lucky Daft Punk', 'clean'],
+  ['Under the Bridge Red Hot Chili Peppers', 'clean'],
+  ['Pride and Joy Stevie Ray Vaughan', 'edge'],
+  ['Johnny B. Goode Chuck Berry', 'edge'],
+  ['Back in Black AC/DC', 'crunch'],
+  ['Highway to Hell AC/DC', 'crunch'],
+  ["Sweet Child O' Mine Guns N' Roses", 'crunch'],
+  ['Smoke on the Water Deep Purple', 'crunch'],
+  ['Mr. Brightside The Killers', 'crunch'],
+  ['Seven Nation Army The White Stripes', 'high'],
+  ['Smells Like Teen Spirit Nirvana', 'high'],
+  ['Enter Sandman Metallica', 'high'],
+  ['Master of Puppets Metallica', 'high'],
+  ['Killing in the Name Rage Against the Machine', 'high'],
+  ['Chop Suey System of a Down', 'high'],
+];
+
+const rows = [];
+window.CAL = rows;
+const tbody = document.querySelector('tbody');
+const f = (v, d = 3) => (typeof v === 'number' ? v.toFixed(d) : v);
+for (const [term, expected] of REFS) {
+  try {
+    const [song] = await searchSongs(term, 1);
+    const buf = await decodeAudio(await fetchPreview(song.previewUrl));
+    const a = await analyzeSection(buf, 0, buf.duration);
+    const row = {
+      song: `${song.title} – ${song.artist}`, expected,
+      score: a.gain.score, label: a.gain.label,
+      ...a.metrics, bands: a.bands, brightness: a.brightness, centroid: a.centroidHz, width: a.stereo.widthDb, key: a.key.name, tune: a.tuning.offsetCents,
+    };
+    rows.push(row);
+    const tr = document.createElement('tr');
+    tr.className = expected === 'high' ? 'high' : expected === 'clean' ? 'clean' : 'crunch';
+    tr.innerHTML = [row.song, expected, f(row.score, 2), row.label, f(row.flatness), f(row.peakiness), f(row.sustain, 2), f(row.fizz, 1), f(row.centroid, 0), f(row.tilt, 1), f(row.width, 1), row.key, f(row.tune, 0)]
+      .map((v) => `<td>${v}</td>`).join('');
+    tbody.appendChild(tr);
+  } catch (e) {
+    rows.push({ song: term, error: String(e) });
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${term}</td><td colspan="12">${e}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+document.getElementById('status').textContent = 'Done.';
+window.CAL_DONE = true;
+</script>
+</body>
+</html>

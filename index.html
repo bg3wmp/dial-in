@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#121212" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Pick a song you love. Get exact pickup, knob, amp, tuning and setup steps for YOUR guitar and amp." />
+  <title>Dial It In: your guitar, their tone</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="apple-mobile-web-app-title" content="Dial It In" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand"><span class="dot"></span>Dial It In <small class="muted">your guitar, their tone</small></div>
+      <button class="rig-pill" id="rigPill" data-go="rig">Glarry GST HSS + GA-20</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. SONG -->
+    <section class="view active" id="view-song" aria-labelledby="songTitle">
+      <h2 id="songTitle">Pick a song you love</h2>
+      <p class="muted">Choose where the music comes from. Everything is analyzed here on your device. No audio is uploaded or saved.</p>
+
+      <div class="grid sources" id="sourceChooser">
+        <button class="source active" data-source="search">
+          <span class="t">🔎 Search any song</span>
+          <span class="d">Find almost any released song and analyze its 30-second preview from Apple.</span>
+          <span class="b"><span class="badge free">Free</span><span class="badge">Phone + computer</span></span>
+        </button>
+        <button class="source" data-source="file">
+          <span class="t">📁 Use a song file you own</span>
+          <span class="d">MP3, M4A, WAV, FLAC or AIFF: bought downloads, CD rips, Bandcamp. Full song, best accuracy.</span>
+          <span class="b"><span class="badge free">Free</span><span class="badge">Best quality</span></span>
+        </button>
+        <button class="source" data-source="tab" id="tabSourceBtn">
+          <span class="t">🖥️ Record a browser tab</span>
+          <span class="d">Play the song on YouTube, Spotify Web, Apple Music Web or SoundCloud and capture what plays.</span>
+          <span class="b"><span class="badge free">Free</span><span class="badge">Chrome/Edge on a computer</span></span>
+        </button>
+        <button class="source" data-source="mic">
+          <span class="t">🎙️ Listen through the mic</span>
+          <span class="d">Hold your phone near a speaker playing the song from anywhere: radio, TV, another phone.</span>
+          <span class="b"><span class="badge free">Free</span><span class="badge">Works everywhere, lower accuracy</span></span>
+        </button>
+        <button class="source" data-source="library">
+          <span class="t">📚 Song library</span>
+          <span class="d">Famous songs with documented gear, tuning and effects, each with its sources. Works without audio.</span>
+          <span class="b"><span class="badge free">Free</span><span class="badge">Tuning + effects facts</span></span>
+        </button>
+      </div>
+
+      <!-- source panels -->
+      <div class="card" id="panel-search" style="margin-top:14px">
+        <form id="searchForm" class="btn-row" autocomplete="off">
+          <input type="search" id="searchInput" placeholder="Song and artist, e.g. Back in Black AC/DC" aria-label="Search for a song" style="flex:1;min-width:200px" />
+          <button class="btn" type="submit">Search</button>
+        </form>
+        <ul class="results" id="searchResults"></ul>
+        <p class="muted" style="font-size:.82rem;margin-top:10px">Previews are usually the most recognizable 30 seconds (often a chorus). For intros or solos, use a file you own or record a tab.</p>
+      </div>
+
+      <div class="card hidden" id="panel-file" style="margin-top:14px">
+        <label class="btn" for="fileInput">Choose an audio file</label>
+        <input type="file" id="fileInput" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.aif,.aiff,.ogg" class="hidden" />
+        <p class="muted" style="font-size:.85rem;margin-top:10px">Streaming-app downloads (Spotify, Apple Music library) are locked and can't be opened. iTunes Store, Amazon MP3 and Bandcamp purchases and CD rips work. The file never leaves your device.</p>
+        <div class="field" style="margin-top:8px">
+          <input type="text" id="fileTitle" placeholder="Song title and artist (optional, links the song library)" aria-label="Song title" />
+        </div>
+      </div>
+
+      <div class="card hidden" id="panel-tab" style="margin-top:14px">
+        <ol class="steps">
+          <li>Open the song in another tab (YouTube, Spotify Web Player, Apple Music Web, SoundCloud) and play it.</li>
+          <li>Press <b>Start recording</b>, pick that <b>tab</b> and switch on <b>"Share tab audio"</b>.</li>
+          <li>Let the guitar part play (10-45 seconds), then press <b>Stop</b>.</li>
+        </ol>
+        <div class="field" style="margin:8px 0">
+          <input type="text" id="tabTitle" placeholder="Song title and artist (optional, links the song library)" aria-label="Song title for tab recording" />
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="tabStart">Start recording</button>
+          <button class="btn danger hidden" id="tabStop">Stop</button>
+          <div class="meter"><div id="tabMeter"></div></div>
+          <span id="tabTime" class="muted">0s</span>
+        </div>
+        <p class="notice info" id="tabUnsupported" style="display:none">Tab recording needs Chrome or Edge on a computer. On iPhone use <b>Listen through the mic</b> or <b>Search any song</b>.</p>
+        <p class="muted" style="font-size:.82rem">Audio is analyzed in memory and thrown away. Nothing is downloaded or stored.</p>
+      </div>
+
+      <div class="card hidden" id="panel-mic" style="margin-top:14px">
+        <ol class="steps">
+          <li>Play the song on any speaker. Hold this device about an arm's length away.</li>
+          <li>Press <b>Start listening</b> during a guitar-heavy part. 15-30 seconds is enough.</li>
+        </ol>
+        <div class="field" style="margin:8px 0">
+          <input type="text" id="micTitle" placeholder="Song title and artist (optional, links the song library)" aria-label="Song title for mic recording" />
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="micStart">Start listening</button>
+          <button class="btn danger hidden" id="micStop">Stop</button>
+          <div class="meter"><div id="micMeter"></div></div>
+          <span id="micTime" class="muted">0s</span>
+        </div>
+        <p class="notice" style="font-size:.85rem">Speakers and rooms color the sound, so mic results are rougher than files or previews. Laptop and phone speakers have little bass.</p>
+      </div>
+
+      <div class="card hidden" id="panel-library" style="margin-top:14px">
+        <ul class="results" id="libraryList"></ul>
+      </div>
+
+      <!-- loaded audio + section picker -->
+      <div class="card hidden" id="loadedCard">
+        <div class="card-head"><h3 id="loadedName">Loaded</h3><span class="badge" id="loadedLib"></span></div>
+        <p class="muted" style="font-size:.88rem">Drag across the waveform to pick the part whose guitar tone you want (10-30 seconds of the main riff or chorus works best). The app pre-selects the most guitar-heavy stretch.</p>
+        <div class="wave-wrap"><canvas class="wave" id="wave" height="220"></canvas></div>
+        <div class="wave-labels"><span id="selLabel">Selection: -</span><span id="durLabel"></span></div>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn secondary" id="playSel">▶ Play selection</button>
+          <button class="btn" id="analyzeBtn">Analyze this section</button>
+        </div>
+        <div class="progress hidden" id="anaProgress"><div></div></div>
+        <p class="error" id="anaError"></p>
+      </div>
+      <p class="error" id="songError"></p>
+    </section>
+
+    <!-- 2. SETTINGS -->
+    <section class="view" id="view-settings">
+      <div id="settingsEmpty" class="card">
+        <h2>Your settings will appear here</h2>
+        <p class="muted">Pick a song first. You'll get the pickup switch position, guitar knobs, every amp knob, tuning, strings and setup steps for your Glarry rig.</p>
+        <button class="btn" data-go="song">Pick a song</button>
+      </div>
+      <div id="settingsOut"></div>
+    </section>
+
+    <!-- 3. LISTEN -->
+    <section class="view" id="view-listen">
+      <h2>Listen &amp; compare</h2>
+      <p class="muted">Play your guitar through the amp. The app listens and tells you the <b>one</b> knob to turn next to get closer to the song.</p>
+      <div class="card" id="listenNoTarget">
+        <p>Analyze a song first. Its tone becomes the target.</p>
+        <button class="btn" data-go="song">Pick a song</button>
+      </div>
+      <div class="card hidden" id="listenCard">
+        <div class="card-head"><h3 id="listenTarget">Target</h3></div>
+        <ol class="steps" style="font-size:.9rem">
+          <li>Dial in the suggested settings first.</li>
+          <li>Put this device about 30 cm (1 ft) in front of the amp speaker, pointing at the center.</li>
+          <li>Play the same part as the analyzed section, at your normal volume.</li>
+        </ol>
+        <div class="btn-row"><button class="btn" id="listenStart">Start listening</button><button class="btn danger hidden" id="listenStop">Stop</button></div>
+        <div style="margin-top:14px">
+          <div class="suggest" id="suggestion">-</div>
+          <p class="muted" id="suggestionWhy"></p>
+        </div>
+        <canvas class="bars" id="bars" height="360"></canvas>
+        <div class="legend"><span><i style="background:#f2b544"></i>Song target</span><span><i style="background:#6fb6e8"></i>You</span></div>
+        <table class="data" style="margin-top:10px">
+          <thead><tr><th>Measure</th><th>Song</th><th>You</th></tr></thead>
+          <tbody id="compareTable"></tbody>
+        </table>
+        <p class="notice info" style="font-size:.85rem">The song target includes drums, bass and vocals; you are playing solo guitar through a small speaker. Small differences are normal. Trust your ears for the last 10%.</p>
+      </div>
+    </section>
+
+    <!-- 4. TUNER -->
+    <section class="view" id="view-tuner">
+      <h2>Tuner</h2>
+      <div class="card">
+        <div class="grid two">
+          <label>Tuning
+            <select id="tuningSelect"></select>
+          </label>
+          <label>Reference offset (cents)
+            <input type="number" id="tuneOffset" value="0" min="-50" max="50" step="1" />
+            <small>Use when a recording is slightly off standard pitch (the Settings tab tells you).</small>
+          </label>
+        </div>
+        <div class="btn-row" style="margin-top:12px"><button class="btn" id="tunerStart">Start tuner</button><button class="btn danger hidden" id="tunerStop">Stop</button></div>
+        <div style="margin-top:16px">
+          <div class="tuner-note" id="tunerNote">-</div>
+          <div class="tuner-cents" id="tunerCents">Play one string</div>
+          <div class="tuner-bar"><div class="center"></div><div class="needle" id="tunerNeedle"></div></div>
+          <div class="strings6" id="tunerStrings"></div>
+        </div>
+        <p class="muted" style="font-size:.85rem;margin-top:10px">Hold the phone near the amp speaker (or near the guitar body with the amp off). Tune up to each note (come from below). On a floating tremolo, go around all six strings 2-3 times.</p>
+      </div>
+    </section>
+
+    <!-- 5. MY RIG -->
+    <section class="view" id="view-rig">
+      <h2>My rig</h2>
+      <div class="card">
+        <div class="card-head"><h3>Glarry GST Series (HSS)</h3><span class="badge">Strat-style</span></div>
+        <ul class="clean">
+          <li><b>Pickups:</b> humbucker at the bridge, single coils in the middle and neck</li>
+          <li><b>Switch:</b> 5-way. Position 1 = toward the bridge … position 5 = toward the neck</li>
+          <li><b>Knobs:</b> 1 Volume, 2 Tone</li>
+          <li><b>Bridge:</b> Strat-style tremolo; 25.5" scale, 22 frets</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Glarry 20W amp (GA-20)</h3><span class="badge">Solid-state practice amp</span></div>
+        <ul class="clean">
+          <li><b>Controls:</b> Drive button, Gain, Bass, (Middle?), Treble, Volume</li>
+          <li><b>Jacks:</b> Input, MP3/aux in, headphones</li>
+          <li><b>No built-in effects</b> (no reverb or delay)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Rig check (5 minutes, once)</h3><span class="badge" id="rigCheckStatus"></span></div>
+        <p class="muted">Store listings for this pack disagree on a few details. Your answers make every instruction match your actual guitar and amp. Saved on this device only.</p>
+        <form id="rigForm"></form>
+        <div class="btn-row" style="margin-top:10px"><button class="btn" id="rigSave">Save rig check</button><span id="rigSaved" class="muted"></span></div>
+      </div>
+    </section>
+
+    <!-- 6. SOURCES / ABOUT -->
+    <section class="view" id="view-about">
+      <h2>Where the music comes from, and what it costs</h2>
+      <div class="card">
+        <table class="data">
+          <thead><tr><th>Source</th><th>For you now</th><th>When the site is public</th></tr></thead>
+          <tbody>
+            <tr><td><b>Search any song</b> (Apple iTunes Search API, 30-second previews)</td><td><span class="badge free">Free</span> No account or key.</td><td><span class="badge free">Free API</span> but Apple allows previews only to promote music, so analyzing them for other people needs a lawyer's OK or a store link next to each song. Plan B: drop it and rely on uploads.</td></tr>
+            <tr><td><b>Song file you own</b></td><td><span class="badge free">Free</span> (you paid for the file once, e.g. about $1.29 on iTunes)</td><td><span class="badge free">Free to offer</span> Lowest legal risk: audio stays on the user's device, only numbers are kept.</td></tr>
+            <tr><td><b>Record a browser tab</b> (YouTube, Spotify Web, Apple Music Web)</td><td><span class="badge free">Free</span> uses your existing free or paid account</td><td><span class="badge paid">Grey area</span> Nothing is downloaded or stored, but the streaming services' terms restrict copying. Lawyer review before launch.</td></tr>
+            <tr><td><b>Listen through the mic</b></td><td><span class="badge free">Free</span></td><td><span class="badge free">Free to offer</span> Same standing as a user listening to their own music.</td></tr>
+            <tr><td><b>Song library</b> (gear, tuning, effects facts)</td><td><span class="badge free">Free</span></td><td><span class="badge free">Free</span> Facts with links to the sources; no copied articles.</td></tr>
+            <tr><td><b>Downloading from YouTube</b> (yt-dlp etc.)</td><td><span class="badge no">Not built</span> Breaks YouTube's terms.</td><td><span class="badge no">No</span> High risk; YouTube's developer policy bans isolating its audio.</td></tr>
+            <tr><td><b>Spotify / Deezer APIs</b></td><td><span class="badge no">Not usable</span></td><td><span class="badge no">No</span> Spotify bans analyzing its content; Deezer is non-commercial only and bans AI use.</td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="font-size:.85rem;margin-top:10px">Full details and running costs: <code>docs/MUSIC_SOURCES.md</code>. Not legal advice.</p>
+      </div>
+      <div class="card">
+        <h3>Privacy</h3>
+        <p>All analysis runs in this browser. No audio is uploaded or saved. Your rig check, recent analyses (numbers only) and feedback are stored on this device.</p>
+        <button class="btn secondary small" id="clearData">Clear my saved data</button>
+      </div>
+      <div class="card">
+        <h3>Recent analyses</h3>
+        <ul class="history" id="historyList"></ul>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Main">
+    <button data-go="song" class="active"><span class="ico">🎵</span>Song</button>
+    <button data-go="settings"><span class="ico">🎛️</span>Settings</button>
+    <button data-go="listen"><span class="ico">👂</span>Listen</button>
+    <button data-go="tuner"><span class="ico">🎯</span>Tuner</button>
+    <button data-go="rig"><span class="ico">🎸</span>My rig</button>
+    <button data-go="about"><span class="ico">ℹ️</span>Sources</button>
+  </nav>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
